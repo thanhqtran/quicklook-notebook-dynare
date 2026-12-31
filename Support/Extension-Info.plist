@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2</string>
+	<string>1.3</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>4</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>12.0</string>
 	<key>NSExtension</key>
@@ -30,31 +30,178 @@
 			<false/>
 			<key>QLSupportedContentTypes</key>
 			<array>
-				<string>org.jupyter.ipynb</string>
-				<string>org.dynare.mod</string>
 				<string>public.source-code</string>
 				<string>public.script</string>
 				<string>public.plain-text</string>
 				<string>public.json</string>
 				<string>public.yaml</string>
-				<string>public.objective-c-source</string>
+				<string>org.jupyter.ipynb</string>
+				<string>org.dynare.mod</string>
+				<string>org.iris.model</string>
 				<string>public.python-script</string>
 				<string>com.apple.rez-source</string>
 				<string>org.julialang.julia</string>
+				<string>public.objective-c-source</string>
 				<string>com.stata.stata.do</string>
 				<string>com.stata.stata.ado</string>
+				<string>com.stata.source</string>
+				<string>com.sas.source</string>
 				<string>org.tug.tex</string>
 				<string>org.tug.tex.bibtex</string>
 				<string>org.tug.sty</string>
 				<string>org.tug.cls</string>
-				<string>public.shell-script</string>
+				<string>public.tex</string>
+				<string>org.latex-project.latex</string>
 				<string>public.fortran-source</string>
 				<string>public.fortran-90-source</string>
-				<string>net.daringfireball.markdown</string>
-				<string>com.rstudio.rmarkdown</string>
-				<string>org.quarto.qmarkdown</string>
+				<string>com.netscape.javascript-source</string>
+				<string>org.nodejs.cjs</string>
+				<string>com.adobe.jsx</string>
+				<string>public.tsx</string>
+				<string>public.css</string>
+				<string>org.w3.css</string>
+				<string>com.barebones.bbedit.scss-source</string>
+				<string>org.lesscss.less</string>
+				<string>org.vuejs.vue</string>
+				<string>dev.svelte.source</string>
+				<string>org.go.source</string>
+				<string>org.rust-lang.rust</string>
+				<string>org.kotlinlang.kotlin-source</string>
+				<string>org.kotlinlang.source</string>
+				<string>com.microsoft.csharp-source</string>
+				<string>com.sun.java-source</string>
+				<string>public.swift-source</string>
+				<string>public.ruby-script</string>
+				<string>public.php-script</string>
+				<string>public.perl-script</string>
+				<string>org.tug.lua</string>
+				<string>org.n8gray.structured-query-language-source</string>
+				<string>org.scala.source</string>
+				<string>org.haskell.haskell-source</string>
+				<string>org.sbarex.dart</string>
+				<string>org.elixir-lang.source</string>
+				<string>org.clojure.script</string>
+				<string>org.codehaus.groovy-source</string>
+				<string>dev.nix.source</string>
+				<string>org.erlang.erlang-source</string>
+				<string>public.protobuf-source</string>
+				<string>org.n8gray.bat</string>
+				<string>org.sbarex.ms-powershell</string>
+				<string>org.vim.vim-script</string>
+				<string>public.shell-script</string>
+				<string>public.zsh-script</string>
+				<string>public.bash-script</string>
+				<string>org.json5.json5</string>
+				<string>org.json.jsonc</string>
+				<string>org.jsonlines.jsonl</string>
+				<string>public.toml</string>
+				<string>public.properties</string>
+				<string>org.n8gray.ini-source</string>
+				<string>com.barebones.bbedit.ini-configuration</string>
+				<string>com.macromates.textmate.config-file</string>
+				<string>org.sbarex.conf</string>
+				<string>com.docker.dockerfile</string>
+				<string>org.cmake.cmake</string>
+				<string>org.gradle.source</string>
+				<string>io.terraform.tfvars</string>
+				<string>com.apple.log</string>
 				<string>public.comma-separated-values-text</string>
 				<string>public.tab-separated-values-text</string>
+				<string>dyn.ah62d4rv4ge80w6d3r3va</string>
+				<string>dyn.ah62d4rv4ge80455e</string>
+				<string>dyn.ah62d4rv4ge80455eqz0a</string>
+				<string>dyn.ah62d4rv4ge80k52</string>
+				<string>dyn.ah62d4rv4ge80c3dt</string>
+				<string>dyn.ah62d4rv4ge81g2px</string>
+				<string>dyn.ah62d4rv4ge81g6dx</string>
+				<string>dyn.ah62d4rv4ge80s5px</string>
+				<string>dyn.ah62d4rv4ge80y5a</string>
+				<string>dyn.ah62d4rv4ge81e</string>
+				<string>dyn.ah62d4rv4ge81e5pe</string>
+				<string>dyn.ah62d4rv4ge81c5pe</string>
+				<string>dyn.ah62d4rv4ge804</string>
+				<string>dyn.ah62d4rv4ge81k3p2</string>
+				<string>dyn.ah62d4rv4ge80e4pc</string>
+				<string>dyn.ah62d4rv4ge81g7d3</string>
+				<string>dyn.ah62d4rv4ge80g5dx</string>
+				<string>dyn.ah62d4rv4ge80qsmu</string>
+				<string>dyn.ah62d4rv4ge80qsmz</string>
+				<string>dyn.ah62d4rv4ge81a8k</string>
+				<string>dyn.ah62d4rv4ge81a8pm</string>
+				<string>dyn.ah62d4rv4ge81a8mx</string>
+				<string>dyn.ah62d4rv4ge80y62</string>
+				<string>dyn.ah62d4rv4ge8044xx</string>
+				<string>dyn.ah62d4rv4ge80g4xx</string>
+				<string>dyn.ah62d4rv4ge80y652</string>
+				<string>dyn.ah62d4rv4ge81k652</string>
+				<string>dyn.ah62d4rv4ge80g65x</string>
+				<string>dyn.ah62d4rv4ge81g25xsq</string>
+				<string>dyn.ah62d4rv4ge81g2pxsq</string>
+				<string>dyn.ah62d4rv4ge8023pxsq</string>
+				<string>dyn.ah62d4rv4ge81q7pf</string>
+				<string>dyn.ah62d4rv4ge81g7xfrv4gn</string>
+				<string>dyn.ah62d4rv4ge80s52</string>
+				<string>dyn.ah62d4rv4ge81e62</string>
+				<string>dyn.ah62d4rv4ge8007a</string>
+				<string>dyn.ah62d4rv4ge8007dx</string>
+				<string>dyn.ah62d4rv4ge80g62</string>
+				<string>dyn.ah62d4rv4ge80y2p0qe</string>
+				<string>dyn.ah62d4rv4ge81g75mq34a</string>
+				<string>dyn.ah62d4rv4ge81e2u</string>
+				<string>dyn.ah62d4rv4ge81a4du</string>
+				<string>dyn.ah62d4rv4ge81a5a</string>
+				<string>dyn.ah62d4rv4ge81a5k</string>
+				<string>dyn.ah62d4rv4ge8027pb</string>
+				<string>dyn.ah62d4rv4ge81g6pq</string>
+				<string>dyn.ah62d4rv4ge81g25brvuu</string>
+				<string>dyn.ah62d4rv4ge81g22</string>
+				<string>dyn.ah62d4rv4ge80u62</string>
+				<string>dyn.ah62d4rv4ge80k2pwsu</string>
+				<string>dyn.ah62d4rv4ge80n8a</string>
+				<string>dyn.ah62d4rv4ge80n8dx</string>
+				<string>dyn.ah62d4rv4ge80g5dn</string>
+				<string>dyn.ah62d4rv4ge80g5dnsq</string>
+				<string>dyn.ah62d4rv4ge80s6xtr75hw</string>
+				<string>dyn.ah62d4rv4ge8064p2</string>
+				<string>dyn.ah62d4rv4ge80n6xq</string>
+				<string>dyn.ah62d4rv4ge81y4ph</string>
+				<string>dyn.ah62d4rv4ge81a6xtsv1u</string>
+				<string>dyn.ah62d4rv4ge80s6xbsbyhc5a</string>
+				<string>dyn.ah62d4rv4ge80s6pq</string>
+				<string>dyn.ah62d4rv4ge80e2py</string>
+				<string>dyn.ah62d4rv4ge80g5pe</string>
+				<string>dyn.ah62d4rv4ge81a63v</string>
+				<string>dyn.ah62d4rv4ge81a65rge</string>
+				<string>dyn.ah62d4rv4ge81q4pr</string>
+				<string>dyn.ah62d4rv4ge81g4a</string>
+				<string>dyn.ah62d4rv4ge80e2pxra</string>
+				<string>dyn.ah62d4rv4ge81y65k</string>
+				<string>dyn.ah62d4rv4ge80q4pxra</string>
+				<string>dyn.ah62d4rv4ge80y65tr24u</string>
+				<string>dyn.ah62d4rv4ge80y65tr3vu</string>
+				<string>dyn.ah62d4rv4ge80y65tr30a</string>
+				<string>dyn.ah62d4rv4ge81k55rru</string>
+				<string>dyn.ah62d4rv4ge80w5xm</string>
+				<string>dyn.ah62d4rv4ge80g3xh</string>
+				<string>dyn.ah62d4rv4ge80g55sq2</string>
+				<string>dyn.ah62d4rv4ge81a6xtsbw1e7dmqz3u</string>
+				<string>dyn.ah62d4rv4ge80n5x0</string>
+				<string>dyn.ah62d4rv4ge80n3dmsv11e25tr3xgw32</string>
+				<string>dyn.ah62d4rv4ge80s4pyrfx0655wqy</string>
+				<string>dyn.ah62d4rv4ge80s4pyqf4hk6xmqm41k3px</string>
+				<string>dyn.ah62d4rv4ge80k55drrw1e3xmrvwu</string>
+				<string>dyn.ah62d4rv4ge8042ppqzxgw5df</string>
+				<string>dyn.ah62d4rv4ge80442</string>
+				<string>dyn.ah62d4rv4ge80g5pbrrwu</string>
+				<string>dyn.ah62d4rv4ge80s6xbqv0gn</string>
+				<string>dyn.ah62d4rv4ge81k3u</string>
+				<string>dyn.ah62d4rv4ge81k3x0qf3hg</string>
+				<string>dyn.ah62d4rv4ge80u25q</string>
+				<string>dyn.ah62d4rv4ge80255h</string>
+				<string>dyn.ah62d4rv4ge81e6dwr7xgw5df</string>
+				<string>dyn.ah62d4rv4ge81e3pss3y1e55s</string>
+				<string>dyn.ah62d4rv4ge81w5pq</string>
+				<string>dyn.ah62d4rv4ge81w2prru</string>
 			</array>
 			<key>QLSupportsSearchableItems</key>
 			<false/>

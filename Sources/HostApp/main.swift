@@ -7,7 +7,7 @@ app.activate(ignoringOtherApps: true)
 let alert = NSAlert()
 alert.messageText = "Notebook & Dynare Quick Look is installed"
 alert.informativeText = """
-Select a Jupyter notebook, a Dynare model, or a code or text file (.py, .R, .m, .jl, .do, .tex, …) in Finder and press Space.
+Select a Jupyter notebook, a Dynare or IRIS model, or a code or text file (.py, .R, .m, .js, .tex, …) in Finder and press Space.
 
 If previews don't appear, check System Settings → Privacy & Security → Extensions → Quick Look.
 """

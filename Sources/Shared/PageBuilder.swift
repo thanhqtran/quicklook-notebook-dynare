@@ -11,7 +11,7 @@ enum PageBuilder {
 
     /// File extension → highlight.js language (plus "dynare", defined in viewer.js).
     static let languages: [String: String] = [
-        "mod": "dynare", "dyn": "dynare", "inc": "dynare",
+        "mod": "dynare", "dyn": "dynare", "inc": "dynare", "model": "iris",
         "py": "python", "pyw": "python", "pyi": "python",
         "r": "r", "rprofile": "r",
         "jl": "julia",
@@ -20,11 +20,17 @@ enum PageBuilder {
         "f": "fortran", "for": "fortran", "f77": "fortran", "f90": "fortran", "f95": "fortran", "f03": "fortran", "f08": "fortran",
         "sh": "bash", "bash": "bash", "zsh": "bash", "command": "bash",
         "c": "c", "h": "c", "cpp": "cpp", "cc": "cpp", "cxx": "cpp", "hpp": "cpp", "hh": "cpp",
-        "mm": "objectivec", "swift": "swift", "go": "go", "rs": "rust", "java": "java", "kt": "kotlin",
+        "mm": "objectivec", "swift": "swift", "go": "go", "rs": "rust", "java": "java", "kt": "kotlin", "kts": "kotlin",
+        "scala": "scala", "sc": "scala", "hs": "haskell", "dart": "dart", "ex": "elixir", "exs": "elixir",
+        "clj": "clojure", "cljs": "clojure", "groovy": "groovy", "gradle": "gradle", "nix": "nix", "erl": "erlang",
+        "proto": "protobuf", "graphql": "graphql", "gql": "graphql", "bat": "dos", "cmd": "dos",
+        "ps1": "powershell", "psm1": "powershell", "vim": "vim", "sas": "sas", "dockerfile": "dockerfile",
+        "cmake": "cmake", "vue": "xml", "svelte": "xml", "zig": "rust", "fish": "bash", "sps": "plaintext",
         "js": "javascript", "mjs": "javascript", "cjs": "javascript", "jsx": "javascript", "tsx": "typescript",
         "rb": "ruby", "pl": "perl", "pm": "perl", "lua": "lua", "php": "php", "cs": "csharp", "sql": "sql",
-        "json": "json", "geojson": "json", "yaml": "yaml", "yml": "yaml", "cff": "yaml",
-        "toml": "ini", "ini": "ini", "cfg": "ini", "conf": "ini", "properties": "ini",
+        "json": "json", "geojson": "json", "json5": "json", "jsonc": "json", "jsonl": "json", "yaml": "yaml", "yml": "yaml", "cff": "yaml",
+        "toml": "ini", "ini": "ini", "cfg": "ini", "conf": "ini", "properties": "ini", "env": "ini",
+        "editorconfig": "ini", "gitattributes": "ini", "tf": "ini", "tfvars": "ini", "hcl": "ini",
         "xml": "xml", "plist": "xml", "svg": "xml", "html": "xml", "htm": "xml",
         "css": "css", "scss": "scss", "less": "less", "diff": "diff", "patch": "diff",
         "makefile": "makefile", "mk": "makefile",
@@ -69,6 +75,10 @@ enum PageBuilder {
             if ext == "ipynb" { return "json" }
             if let l = languages[ext] { return l }
             if ["makefile", "gnumakefile"].contains(baseName) { return "makefile" }
+            if baseName == "dockerfile" || baseName.hasPrefix("dockerfile.") { return "dockerfile" }
+            if baseName == "cmakelists.txt" { return "cmake" }
+            if ["gemfile", "rakefile", "podfile", "vagrantfile", "brewfile"].contains(baseName) { return "ruby" }
+            if [".env", ".editorconfig", ".gitconfig", ".npmrc"].contains(baseName) || baseName.hasPrefix(".env.") { return "ini" }
             if [".rprofile", ".renviron"].contains(baseName) { return "r" }
             if [".zshrc", ".bashrc", ".bash_profile", ".zprofile", ".profile"].contains(baseName) { return "bash" }
             if text.hasPrefix("#!") {
@@ -113,11 +123,19 @@ enum PageBuilder {
         if kind == .notebook || kind == .markdown { html += script("marked.min.js") + script("katex.min.js") }
         if kind != .table && kind != .binary {
             html += script("highlight.min.js")
-            for l in ["matlab", "julia", "stata", "latex", "fortran"] { html += script("hl-\(l).min.js") }
+            let extras = extraLanguages(in: resources)
+            for l in (kind == .text ? extras.filter { $0 == lang } : extras) { html += script("hl-\(l).min.js") }
         }
         html += script("viewer.js")
         html += "</body></html>\n"
         return html
+    }
+
+    /// Highlighters bundled as Resources/hl-<language>.min.js (the core bundle lacks them).
+    static func extraLanguages(in resources: URL) -> [String] {
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: resources.path)) ?? []
+        return files.filter { $0.hasPrefix("hl-") && $0.hasSuffix(".min.js") }
+            .map { String($0.dropFirst(3).dropLast(7)) }.sorted()
     }
 
     /// `.m` is shared by MATLAB and Objective-C; Objective-C files almost always use these directives.

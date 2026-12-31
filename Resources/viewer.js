@@ -70,8 +70,33 @@
           hljs.QUOTE_STRING_MODE,
           hljs.APOS_STRING_MODE,
           { className: "number", begin: /\b\d+(\.\d*)?([eE][-+]?\d+)?\b|\B\.\d+([eE][-+]?\d+)?\b/ },
-          { className: "params", begin: /\(\s*-?\d+\s*\)/ }, // leads/lags like x(-1), x(+1)
+          { className: "literal", begin: /\(\s*[-+]?\d+\s*\)/ }, // leads/lags like x(-1), x(+1)
           { className: "attr", begin: /\b[a-z_]+(?=\s*=)/, relevance: 0 },
+        ],
+      };
+    });
+  }
+
+  // ---------- IRIS model language (.model) for highlight.js ----------
+  if (window.hljs) {
+    hljs.registerLanguage("iris", function (hljs) {
+      return {
+        name: "IRIS",
+        case_insensitive: false,
+        keywords: { built_in: "exp log sqrt abs min max normcdf normpdf diff difflog movavg movsum movprod", literal: "Inf NaN" },
+        contains: [
+          hljs.COMMENT("%\\{", "%\\}"),   // block comment
+          hljs.COMMENT("%", "$"),
+          hljs.C_BLOCK_COMMENT_MODE,
+          hljs.C_LINE_COMMENT_MODE,
+          { className: "keyword", begin: /![a-z_]+\b/ },                      // !transition_variables, !for, !end, ...
+          { className: "operator", begin: /!!|=#|:=/ },                       // steady-state separator, dynamic-only
+          hljs.QUOTE_STRING_MODE,
+          hljs.APOS_STRING_MODE,                                              // 'Descriptions'
+          { className: "literal", begin: /\{\s*[-+]?\s*\d+\s*\}/ },            // leads/lags x{-1}
+          { className: "symbol", begin: /&[A-Za-z_]\w*/ },                    // steady-state reference &x
+          { className: "variable", begin: /\$[A-Za-z_]\w*\$/ },               // substitutions $name$
+          { className: "number", begin: /\b\d+(\.\d*)?([eE][-+]?\d+)?\b|\B\.\d+([eE][-+]?\d+)?\b/ },
         ],
       };
     });
@@ -255,11 +280,14 @@
 
   // ---------- source / plain text ----------
   const LANG_LABELS = {
-    dynare: "Dynare model", matlab: "MATLAB", objectivec: "Objective-C", python: "Python", r: "R", julia: "Julia",
+    dynare: "Dynare model", iris: "IRIS model", matlab: "MATLAB", objectivec: "Objective-C", python: "Python", r: "R", julia: "Julia",
     stata: "Stata", latex: "LaTeX", fortran: "Fortran", bash: "Shell", c: "C", cpp: "C++", swift: "Swift", go: "Go",
     rust: "Rust", java: "Java", kotlin: "Kotlin", javascript: "JavaScript", typescript: "TypeScript", ruby: "Ruby",
     perl: "Perl", lua: "Lua", php: "PHP", csharp: "C#", sql: "SQL", json: "JSON", yaml: "YAML", ini: "Config",
     xml: "XML", css: "CSS", scss: "SCSS", less: "Less", diff: "Diff", makefile: "Makefile", markdown: "Markdown",
+    scala: "Scala", haskell: "Haskell", dart: "Dart", elixir: "Elixir", clojure: "Clojure", groovy: "Groovy",
+    gradle: "Gradle", nix: "Nix", erlang: "Erlang", protobuf: "Protocol Buffers", graphql: "GraphQL", dos: "Batch",
+    powershell: "PowerShell", vim: "Vim script", sas: "SAS", dockerfile: "Dockerfile", cmake: "CMake",
   };
   const HIGHLIGHT_LIMIT = 1500000; // characters; bigger files are shown without colors to stay fast
 
