@@ -48,7 +48,7 @@ cd quicklook-notebook-dynare
 
 ## Troubleshooting
 
-**Notebooks still show raw JSON or another viewer.** When several Quick Look extensions accept the same file type, macOS picks one,
+**Notebooks (or `.m` files) show raw JSON or another viewer.** When several Quick Look extensions accept the same file type, macOS picks one,
 and you can't set a priority. Extensions that accept notebooks, JSON or "any file" can win over this one,
 for example **Syntax Highlight** (sbarex) and **iPreview**. Turn those off under
 System Settings → Privacy & Security → Extensions → Quick Look, or in Terminal:
@@ -60,6 +60,7 @@ pluginkit -e ignore -i com.findergg.iPreview.Preview
 # undo with:  pluginkit -e use -i <same id>
 ```
 
+`.m` files can be caught the same way (Syntax Highlight also accepts them). `.mod` files can't: this is the only extension that accepts `org.dynare.mod`.
 Legacy `.qlgenerator` plugins (e.g. *Jupyter Notebook Viewer*) don't get in the way, because extensions take priority over them.
 
 **"Not found", a blank preview, or the old viewer right after installing or updating.** Finder's Quick Look service caches extensions
@@ -71,9 +72,6 @@ qlmanage -r && pkill -KILL -f QuickLookUIService.xpc
 
 **Nothing happens at all.** Check the extension is enabled (`pluginkit -m -i io.github.thanhqtran.NotebookModQuickLook.Preview`
 should print a line starting with `+`), then run `qlmanage -r` and relaunch Finder (<kbd>Option</kbd>+right-click its Dock icon → Relaunch).
-
-`.mod` files aren't affected by this: this is the only extension that accepts `org.dynare.mod`. `.m` files can be
-(Syntax Highlight also accepts them).
 
 **`.mod` files aren't recognized.** The app declares the `.mod` extension as *Dynare Model File* (`org.dynare.mod`).
 If another app on your Mac also claims `.mod` (e.g. a music tracker), macOS may prefer that one.
