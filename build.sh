@@ -32,7 +32,7 @@ compile "$APPEX/Contents/MacOS/NotebookModPreview" \
   -application-extension -parse-as-library -module-name NotebookModPreview ${EXTRA_SWIFT_FLAGS:-} \
   -Xlinker -e -Xlinker _NSExtensionMain \
   -framework Cocoa -framework Quartz -framework WebKit \
-  Sources/Shared/PageBuilder.swift Sources/Extension/PreviewViewController.swift
+  Sources/Shared/PageBuilder.swift Sources/Shared/BinaryFormats.swift Sources/Extension/PreviewViewController.swift
 
 echo "• compiling host app"
 compile "$APP/Contents/MacOS/NotebookModQuickLook" -module-name NotebookModQuickLook \
@@ -40,7 +40,7 @@ compile "$APP/Contents/MacOS/NotebookModQuickLook" -module-name NotebookModQuick
 
 echo "• compiling render-page test tool"
 xcrun swiftc -sdk "$SDK" -O -module-name RenderPage -o "$BUILD/render-page" \
-  Sources/Shared/PageBuilder.swift Sources/RenderCLI/main.swift
+  Sources/Shared/PageBuilder.swift Sources/Shared/BinaryFormats.swift Sources/RenderCLI/main.swift
 
 echo "• resources"
 cp Support/HostApp-Info.plist "$APP/Contents/Info.plist"

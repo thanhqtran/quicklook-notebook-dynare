@@ -1,6 +1,6 @@
 # Notebook & Dynare Quick Look
 
-Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered notebooks (not raw JSON), **Dynare `.mod`** and **IRIS `.model`** files, and code and text files (**Python, R, MATLAB, Julia, Stata, SAS, LaTeX, JavaScript**, and 50+ more) with syntax highlighting.
+Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered notebooks (not raw JSON), **Dynare `.mod`** and **IRIS `.model`** files, **EViews** workfiles and programs, **SPSS** data and syntax, and code and text files (**Python, R, MATLAB, Julia, Stata, SAS, LaTeX, JavaScript**, and 50+ more) with syntax highlighting.
 
 | Jupyter notebook | Dynare model |
 |---|---|
@@ -11,6 +11,15 @@ Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered no
 - **`.mod`**: plain text with line numbers and light Dynare syntax highlighting. Latin-1 files open fine,
   and binary `.mod` files (Fortran modules, tracker music) get a short notice instead of garbage.
 - **`.model`** (IRIS): highlighted `!section` keywords, `%` and `%{ … %}` comments, labels, leads/lags `x{-1}`, `&x` and `$x$`.
+- **EViews workfiles (`.wf1`)**: frequency and date range, then every series with a sparkline (a tiny line chart), observation count,
+  first and last date, mean, min, max and last value. Scalars are listed with their values, and the other objects (equations, models,
+  graphs, tables, …) by name. The workfile layout isn't published by EViews: the reader handles the classic
+  "MicroTSP" layout used by `.wf1` files, and shows a notice for anything else (e.g. a `.wf2` in another layout).
+- **EViews programs (`.prg`)**: highlighting for commands, `'` comments, `@functions`, `%`/`!` program variables and `{%x}` replacements.
+- **SPSS data (`.sav`, `.zsav`)**: the first 200 cases in a grid (with a *Show value labels* switch), and every variable with its label,
+  type, format and value labels. Text encodings (e.g. UTF-8, Thai code pages) are respected.
+- **SPSS syntax (`.sps`) and scripts (`.sbs`)**: highlighted commands, `/SUBCOMMANDS` and `*` comments.
+- **`.dat`** (e.g. MATLAB `save -ascii`): shown as text with line numbers. Binary `.dat` files get a short notice.
 - **`.m`**: MATLAB highlighting with line numbers. macOS treats every `.m` file as Objective-C source, so files that look like
   Objective-C (`#import`, `@interface`, …) are highlighted as Objective-C instead.
 - **Code and text files**: syntax highlighting with line numbers.
@@ -20,7 +29,7 @@ Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered no
   - Shell and tooling: `.sh`/`.zsh`, `.ps1`, `.bat`, `.vim`, `.sql`, `.proto`, `.graphql`, `.gradle`, `.cmake`, `.nix`, `.tf`
   - Data and config: `.json`/`.jsonc`/`.jsonl`, `.yaml`, `.toml`, `.ini`, `.cfg`, `.conf`, `.env`, `.properties`, `.log`
 
-  Other plain-text files are shown as plain text. (`.ts` isn't included: macOS treats it as an MPEG transport-stream video.)
+  Other plain-text files are shown as plain text. SPSS output (`.spv`) and MATLAB `.mat` files aren't supported. (`.ts` isn't included: macOS treats it as an MPEG transport-stream video.)
 - **Markdown / R Markdown / Quarto** (`.md`, `.Rmd`, `.qmd`) are rendered with math, and **CSV/TSV** files are shown as tables.
   These are used only if no other viewer on your Mac handles them (e.g. QLMarkdown, or macOS's own CSV preview).
 - Files over 4 MB are cut off, and very large files aren't highlighted, so Quick Look stays fast.

@@ -102,6 +102,62 @@
     });
   }
 
+  // ---------- EViews programs (.prg) and SPSS syntax (.sps) for highlight.js ----------
+  if (window.hljs) {
+    hljs.registerLanguage("eviews", function (hljs) {
+      return {
+        name: "EViews",
+        case_insensitive: true,
+        keywords: {
+          keyword:
+            "if then else endif for to step next while wend subroutine endsub call return stop exitloop include " +
+            "smpl series genr scalar vector matrix sym coef string svector group equation model system var sspace " +
+            "table graph text spool sample alpha valmap logl pool rowvector frml link " +
+            "load wfopen wfcreate wfsave wfclose wfuse pageselect pagecreate pagedelete pagerename pageload pagesave " +
+            "close cd delete rename copy freeze show print ls tsls arch gmm solve append addassign addinit " +
+            "scenario fetch store read write import export output setmaxerrs seterrcount logmode poff pon",
+          literal: "na",
+        },
+        contains: [
+          hljs.COMMENT("'", "$"),                                   // EViews comments start with an apostrophe
+          hljs.QUOTE_STRING_MODE,
+          { className: "built_in", begin: /@[A-Za-z_]\w*/ },        // @functions: @all, @mean, @runpath
+          { className: "variable", begin: /[%!][A-Za-z_]\w*/ },     // program variables %str, !num
+          { className: "subst", begin: /\{[%!]?[A-Za-z_]\w*\}/ },  // replacement variables {%name}
+          { className: "number", begin: /\b\d+(\.\d*)?([eE][-+]?\d+)?\b/ },
+          { className: "literal", begin: /\(\s*[-+]?\d+\s*\)/ },   // lags x(-1)
+        ],
+      };
+    });
+    hljs.registerLanguage("spss", function (hljs) {
+      return {
+        name: "SPSS",
+        case_insensitive: true,
+        keywords: {
+          keyword:
+            "get file save outfile dataset activate name close compute recode into if select do end else elseif " +
+            "loop repeat execute frequencies descriptives crosstabs means regression logistic correlations " +
+            "t-test oneway unianova glm factor examine npar tests nonpar corr graph ggraph aggregate break " +
+            "match files add sort cases by split filter weight off variable variables value labels label missing " +
+            "values formats string numeric rename delete keep drop define enddefine begin program data list " +
+            "list temporary sample n of title subtitle set show display insert include import export cd " +
+            "autorecode count rank exe statistics output sav xsave",
+          literal: "sysmis all to with and or not eq ne lt gt le ge",
+        },
+        contains: [
+          hljs.COMMENT(/^\s*\*/, /\.\s*$/),                        // * comment ... .
+          hljs.COMMENT(/^\s*comment\b/i, /\.\s*$/),
+          hljs.C_BLOCK_COMMENT_MODE,
+          hljs.QUOTE_STRING_MODE,
+          hljs.APOS_STRING_MODE,
+          { className: "attr", begin: /\/[A-Za-z_]+/ },             // /SUBCOMMAND
+          { className: "variable", begin: /![A-Za-z_]\w*/ },       // macro arguments
+          { className: "number", begin: /\b\d+(\.\d*)?([eE][-+]?\d+)?\b/ },
+        ],
+      };
+    });
+  }
+
   function highlight(code, lang) {
     if (window.hljs && lang && hljs.getLanguage(lang)) {
       try {
@@ -280,7 +336,7 @@
 
   // ---------- source / plain text ----------
   const LANG_LABELS = {
-    dynare: "Dynare model", iris: "IRIS model", matlab: "MATLAB", objectivec: "Objective-C", python: "Python", r: "R", julia: "Julia",
+    dynare: "Dynare model", iris: "IRIS model", eviews: "EViews program", spss: "SPSS syntax", vbnet: "SPSS script", matlab: "MATLAB", objectivec: "Objective-C", python: "Python", r: "R", julia: "Julia",
     stata: "Stata", latex: "LaTeX", fortran: "Fortran", bash: "Shell", c: "C", cpp: "C++", swift: "Swift", go: "Go",
     rust: "Rust", java: "Java", kotlin: "Kotlin", javascript: "JavaScript", typescript: "TypeScript", ruby: "Ruby",
     perl: "Perl", lua: "Lua", php: "PHP", csharp: "C#", sql: "SQL", json: "JSON", yaml: "YAML", ini: "Config",
@@ -305,7 +361,7 @@
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
     const big = text.length > HIGHLIGHT_LIMIT;
-    header([LANG_LABELS[lang], lines.length.toLocaleString() + " lines", meta.encoding, big ? "not highlighted (large file)" : ""]);
+    header([LANG_LABELS[lang] || (meta.ext === "dat" ? "Data" : ""), lines.length.toLocaleString() + " lines", meta.encoding, big ? "not highlighted (large file)" : ""]);
     truncationNotice();
     const wrap = el("div", "source");
     const gutter = el("pre", "gutter", lines.map((_, i) => i + 1).join("\n"));
@@ -397,6 +453,111 @@
       root.appendChild(el("div", "notice", "Showing the first " + MAX_ROWS.toLocaleString() + " rows."));
   }
 
+  // ---------- number formatting for data previews ----------
+  function num(v) {
+    if (v == null) return "";
+    const a = Math.abs(v);
+    if (a !== 0 && (a >= 1e7 || a < 1e-4)) return v.toExponential(3);
+    return v.toLocaleString("en-US", { maximumFractionDigits: a >= 100 ? 2 : 4 });
+  }
+
+  function sparkline(points) {
+    const vals = points.filter((v) => v != null);
+    if (vals.length < 2) return "";
+    const lo = Math.min(...vals), hi = Math.max(...vals), w = 120, h = 22, n = points.length;
+    let d = "", pen = false;
+    points.forEach((v, i) => {
+      if (v == null) { pen = false; return; }
+      const x = (i / Math.max(n - 1, 1)) * w, y = hi === lo ? h / 2 : h - 2 - ((v - lo) / (hi - lo)) * (h - 4);
+      d += (pen ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+      pen = true;
+    });
+    return '<svg class="spark" viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '"><path d="' + d + '"/></svg>';
+  }
+
+  function section(title, count, body, open) {
+    const det = el("details", "section");
+    if (open !== false) det.open = true;
+    det.innerHTML = "<summary>" + esc(title) + (count != null ? ' <span class="count">' + esc(count) + "</span>" : "") + "</summary>";
+    det.appendChild(body);
+    return det;
+  }
+
+  // ---------- EViews workfiles (.wf1) ----------
+  function renderEViews(d) {
+    header(["EViews workfile", d.frequency, d.range, d.observations.toLocaleString() + " obs", d.objectCount + " objects"]);
+    const main = el("main", "data-doc");
+    if (d.series.length) {
+      const rows = d.series.map((s) =>
+        "<tr><td class=\"name\">" + esc(s.name) + "</td><td>" + sparkline(s.spark) + '</td><td class="num">' + s.obs +
+        "</td><td>" + esc(s.first) + "</td><td>" + esc(s.last) + '</td><td class="num">' + num(s.mean) +
+        '</td><td class="num">' + num(s.min) + '</td><td class="num">' + num(s.max) + '</td><td class="num">' + num(s.lastValue) + "</td></tr>");
+      main.appendChild(section("Series", d.series.length, el("div", "table-wrap", '<table class="grid"><thead><tr><th>Name</th><th></th><th>Obs</th><th>First</th><th>Last</th><th>Mean</th><th>Min</th><th>Max</th><th>Last value</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>")));
+    }
+    if (d.scalars.length) {
+      const rows = d.scalars.map((s) => '<tr><td class="name">' + esc(s.name) + '</td><td class="num">' + num(s.value) + "</td></tr>");
+      main.appendChild(section("Scalars", d.scalars.length, el("div", "table-wrap", '<table class="grid"><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>")));
+    }
+    if (d.others.length) {
+      const groups = {};
+      d.others.forEach((o) => (groups[o.type] = groups[o.type] || []).push(o.name));
+      const html = Object.keys(groups).sort().map((t) =>
+        '<p><span class="kind">' + esc(t) + " (" + groups[t].length + ")</span> " + groups[t].map(esc).join(", ") + "</p>").join("");
+      main.appendChild(section("Other objects", d.others.length, el("div", "objects", html)));
+    }
+    root.appendChild(main);
+  }
+
+  // ---------- SPSS data files (.sav) ----------
+  function renderSPSS(d) {
+    header(["SPSS data", d.cases >= 0 ? d.cases.toLocaleString() + " cases" : "", d.variables.length + " variables", d.encoding]);
+    const main = el("main", "data-doc");
+    const info = [d.fileLabel, d.product, d.created ? "created " + d.created : ""].filter(Boolean).map(esc).join(" · ");
+    if (info) main.appendChild(el("p", "file-info", info));
+
+    // Data grid with an optional value-label view
+    const labelMaps = d.variables.slice(0, d.columns.length).map((v) => {
+      const m = {};
+      v.valueLabels.forEach(([k, l]) => (m[k] = l));
+      return m;
+    });
+    const hasLabels = labelMaps.some((m) => Object.keys(m).length);
+    const wrap = el("div", "");
+    let showLabels = false;
+    const grid = el("div", "table-wrap");
+    function drawGrid() {
+      const head = d.columns.map((c, i) => '<th title="' + esc(d.variables[i].label) + '">' + esc(c) + "</th>").join("");
+      const body = d.rows.map((r, ri) =>
+        '<tr><td class="rownum">' + (ri + 1) + "</td>" + r.map((v, ci) => {
+          if (v == null) return '<td class="missing">.</td>';
+          const lab = labelMaps[ci][v];
+          const shown = showLabels && lab != null ? lab : v;
+          const isNum = d.variables[ci].type === "Numeric" && !(showLabels && lab != null);
+          return "<td" + (isNum ? ' class="num"' : "") + (lab != null ? ' title="' + esc(v + " = " + lab) + '"' : "") + ">" + esc(shown) + "</td>";
+        }).join("") + "</tr>").join("");
+      grid.innerHTML = '<table class="grid csv"><thead><tr><th class="rownum"></th>' + head + "</tr></thead><tbody>" + body + "</tbody></table>";
+    }
+    if (hasLabels) {
+      const bar = el("label", "toggle", '<input type="checkbox"> Show value labels');
+      bar.querySelector("input").addEventListener("change", (e) => { showLabels = e.target.checked; drawGrid(); });
+      wrap.appendChild(bar);
+    }
+    drawGrid();
+    wrap.appendChild(grid);
+    const more = [];
+    if (d.cases > d.rows.length) more.push("first " + d.rows.length + " of " + d.cases.toLocaleString() + " cases");
+    if (d.variables.length > d.columns.length) more.push("first " + d.columns.length + " variables");
+    main.appendChild(section("Data", more.length ? more.join(", ") : d.rows.length + " cases", wrap));
+
+    // Variable dictionary
+    const vrows = d.variables.map((v, i) => {
+      const vl = v.valueLabels.slice(0, 12).map(([k, l]) => esc(k) + " = " + esc(l)).join("; ") + (v.valueLabels.length > 12 ? "; … (" + v.valueLabels.length + ")" : "");
+      return '<tr><td class="rownum">' + (i + 1) + '</td><td class="name">' + esc(v.name) + "</td><td>" + esc(v.label) + "</td><td>" + esc(v.type) + "</td><td>" + esc(v.format) + '</td><td class="labels">' + vl + "</td></tr>";
+    });
+    main.appendChild(section("Variables", d.variables.length, el("div", "table-wrap", '<table class="grid"><thead><tr><th></th><th>Name</th><th>Label</th><th>Type</th><th>Format</th><th>Value labels</th></tr></thead><tbody>' + vrows.join("") + "</tbody></table>")));
+    root.appendChild(main);
+  }
+
   function renderMessage(title, detail) {
     root.appendChild(el("div", "message", "<h2>" + esc(title) + "</h2><p>" + esc(detail) + "</p>"));
   }
@@ -416,10 +577,18 @@
       renderMarkdownDoc(raw);
     } else if (meta.kind === "table") {
       renderTable(raw);
+    } else if (meta.kind === "eviews") {
+      renderEViews(JSON.parse(raw));
+    } else if (meta.kind === "spss") {
+      renderSPSS(JSON.parse(raw));
+    } else if (meta.kind === "message") {
+      renderMessage(meta.title, raw);
     } else if (meta.kind === "binary") {
       renderMessage(meta.name + " is not a text file",
         meta.ext === "mod"
           ? "This .mod file contains binary data (it may be a compiled Fortran module or a tracker music file, not a Dynare model)."
+          : meta.ext === "dat"
+          ? "This .dat file contains binary data (for example a MATLAB file saved without -ascii), so there is no text to show."
           : "This file contains binary data, so there is no text to show.");
     } else {
       renderText(raw, meta.lang || "plaintext");

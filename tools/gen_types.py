@@ -13,6 +13,8 @@ FAMILIES = ["public.source-code", "public.script", "public.plain-text", "public.
 # Named types declared by macOS or common apps.
 NAMED = [
     "org.jupyter.ipynb", "org.dynare.mod", "org.iris.model",
+    # EViews and SPSS (.sps is declared as Scheme source by some apps, so claim that name too)
+    "com.eviews.program", "com.eviews.workfile", "com.ibm.spss.sav", "com.ibm.spss.zsav", "org.n8gray.scheme-source",
     # research
     "public.python-script", "com.apple.rez-source", "org.julialang.julia", "public.objective-c-source",
     "com.stata.stata.do", "com.stata.stata.ado", "com.stata.source", "com.sas.source",
@@ -37,7 +39,7 @@ NAMED = [
 
 # Extensions we also claim through their generated dyn type.
 DYN_EXTS = """
-ipynb mod model do ado sas sps gms jl r rmd qmd m tex bib sty cls f90 f95
+ipynb mod model prg wf1 wf2 sav zsav sps sbs dat do ado sas gms jl r rmd qmd m tex bib sty cls f90 f95
 py pyi py3 js mjs cjs jsx tsx css scss sass less vue svelte go rs kt kts cs java swift rb php pl pm lua sql
 scala sc hs dart ex exs clj cljs groovy nix erl zig proto graphql gql bat cmd ps1 psm1 vim
 sh bash zsh fish json5 jsonc jsonl toml ini cfg conf properties env editorconfig gitignore gitattributes

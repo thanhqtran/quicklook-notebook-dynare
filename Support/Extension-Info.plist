@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>XPC!</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.3</string>
+	<string>1.4</string>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>12.0</string>
 	<key>NSExtension</key>
@@ -38,6 +38,11 @@
 				<string>org.jupyter.ipynb</string>
 				<string>org.dynare.mod</string>
 				<string>org.iris.model</string>
+				<string>com.eviews.program</string>
+				<string>com.eviews.workfile</string>
+				<string>com.ibm.spss.sav</string>
+				<string>com.ibm.spss.zsav</string>
+				<string>org.n8gray.scheme-source</string>
 				<string>public.python-script</string>
 				<string>com.apple.rez-source</string>
 				<string>org.julialang.julia</string>
@@ -110,10 +115,17 @@
 				<string>dyn.ah62d4rv4ge80w6d3r3va</string>
 				<string>dyn.ah62d4rv4ge80455e</string>
 				<string>dyn.ah62d4rv4ge80455eqz0a</string>
+				<string>dyn.ah62d4rv4ge81a6xh</string>
+				<string>dyn.ah62d4rv4ge81s3vv</string>
+				<string>dyn.ah62d4rv4ge81s3vw</string>
+				<string>dyn.ah62d4rv4ge81g2p0</string>
+				<string>dyn.ah62d4rv4ge81y65bs2</string>
+				<string>dyn.ah62d4rv4ge81g6dx</string>
+				<string>dyn.ah62d4rv4ge81g2xx</string>
+				<string>dyn.ah62d4rv4ge80k2py</string>
 				<string>dyn.ah62d4rv4ge80k52</string>
 				<string>dyn.ah62d4rv4ge80c3dt</string>
 				<string>dyn.ah62d4rv4ge81g2px</string>
-				<string>dyn.ah62d4rv4ge81g6dx</string>
 				<string>dyn.ah62d4rv4ge80s5px</string>
 				<string>dyn.ah62d4rv4ge80y5a</string>
 				<string>dyn.ah62d4rv4ge81e</string>

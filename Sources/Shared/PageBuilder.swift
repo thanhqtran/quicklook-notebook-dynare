@@ -4,7 +4,7 @@ import Foundation
 /// a Markdown document, a CSV table, or any source/text file with syntax highlighting.
 /// No network or file access is needed at view time.
 enum PageBuilder {
-    enum Kind: String { case notebook, markdown, table, text, binary }
+    enum Kind: String { case notebook, markdown, table, text, binary, spss, eviews, message }
 
     /// Files bigger than this are cut off (Quick Look would otherwise hang on huge logs or CSVs).
     static let maxBytes = 4 * 1024 * 1024
@@ -12,6 +12,7 @@ enum PageBuilder {
     /// File extension → highlight.js language (plus "dynare", defined in viewer.js).
     static let languages: [String: String] = [
         "mod": "dynare", "dyn": "dynare", "inc": "dynare", "model": "iris",
+        "prg": "eviews", "sps": "spss", "sbs": "vbnet", "dat": "plaintext",
         "py": "python", "pyw": "python", "pyi": "python",
         "r": "r", "rprofile": "r",
         "jl": "julia",
@@ -25,7 +26,7 @@ enum PageBuilder {
         "clj": "clojure", "cljs": "clojure", "groovy": "groovy", "gradle": "gradle", "nix": "nix", "erl": "erlang",
         "proto": "protobuf", "graphql": "graphql", "gql": "graphql", "bat": "dos", "cmd": "dos",
         "ps1": "powershell", "psm1": "powershell", "vim": "vim", "sas": "sas", "dockerfile": "dockerfile",
-        "cmake": "cmake", "vue": "xml", "svelte": "xml", "zig": "rust", "fish": "bash", "sps": "plaintext",
+        "cmake": "cmake", "vue": "xml", "svelte": "xml", "zig": "rust", "fish": "bash",
         "js": "javascript", "mjs": "javascript", "cjs": "javascript", "jsx": "javascript", "tsx": "typescript",
         "rb": "ruby", "pl": "perl", "pm": "perl", "lua": "lua", "php": "php", "cs": "csharp", "sql": "sql",
         "json": "json", "geojson": "json", "json5": "json", "jsonc": "json", "jsonl": "json", "yaml": "yaml", "yml": "yaml", "cff": "yaml",
@@ -38,7 +39,27 @@ enum PageBuilder {
     static let markdownExts: Set<String> = ["md", "markdown", "mdown", "mkd", "rmd", "qmd"]
     static let tableExts: [String: String] = ["csv": ",", "tsv": "\t", "tab": "\t"]
 
+    static let spssExts: Set<String> = ["sav", "zsav"]
+    static let eviewsExts: Set<String> = ["wf1", "wf2"]
+
     static func build(fileURL: URL, resources: URL) throws -> String {
+        let ext = fileURL.pathExtension.lowercased()
+        if spssExts.contains(ext) || eviewsExts.contains(ext) {
+            var meta: [String: Any] = ["name": fileURL.lastPathComponent, "ext": ext]
+            var payload = ""
+            do {
+                let parsed = spssExts.contains(ext) ? try SPSSReader.read(fileURL) : try EViewsReader.read(fileURL)
+                meta["kind"] = parsed["kind"]
+                let d = try JSONSerialization.data(withJSONObject: parsed)
+                payload = String(decoding: d, as: UTF8.self)
+            } catch {
+                meta["kind"] = Kind.message.rawValue
+                meta["title"] = "\(fileURL.lastPathComponent) can't be previewed"
+                payload = error.localizedDescription
+            }
+            return page(name: fileURL.lastPathComponent, meta: meta, payload: payload, resources: resources,
+                        styles: [], scripts: [])
+        }
         let handle = try FileHandle(forReadingFrom: fileURL)
         defer { try? handle.close() }
         var data = try handle.read(upToCount: maxBytes + 1) ?? Data()
@@ -46,7 +67,6 @@ enum PageBuilder {
         if truncated { data = data.prefix(maxBytes) }
 
         let name = fileURL.lastPathComponent
-        let ext = fileURL.pathExtension.lowercased()
         let baseName = name.lowercased()
         var kind: Kind
         if ext == "ipynb" { kind = .notebook }
@@ -97,11 +117,23 @@ enum PageBuilder {
             "delimiter": tableExts[ext] ?? ",",
         ]
 
+        var styles: [String] = []
+        var scripts: [String] = []
+        if kind == .notebook || kind == .markdown { styles.append("katex.inline.css"); scripts += ["marked.min.js", "katex.min.js"] }
+        if kind != .table && kind != .binary {
+            scripts.append("highlight.min.js")
+            let extras = extraLanguages(in: resources)
+            scripts += (kind == .text ? extras.filter { $0 == lang } : extras).map { "hl-\($0).min.js" }
+        }
+        return page(name: name, meta: meta, payload: text, resources: resources, styles: styles, scripts: scripts)
+    }
+
+    /// Assembles the self-contained page: inlined CSS/JS, the metadata and the payload as JSON.
+    static func page(name: String, meta: [String: Any], payload: String, resources: URL,
+                     styles: [String], scripts: [String]) -> String {
         func res(_ file: String) -> String {
             (try? String(contentsOf: resources.appendingPathComponent(file), encoding: .utf8)) ?? ""
         }
-        func script(_ file: String) -> String { "<script>\(res(file))</script>\n" }
-
         var html = """
         <!DOCTYPE html>
         <html><head><meta charset="utf-8">
@@ -110,24 +142,18 @@ enum PageBuilder {
         <title>\(escapeHTML(name))</title>
 
         """
-        if kind == .notebook || kind == .markdown { html += "<style>\(res("katex.inline.css"))</style>\n" }
+        for s in styles { html += "<style>\(res(s))</style>\n" }
         html += """
         <style media="(prefers-color-scheme: light)">\(res("hl-light.css"))</style>
         <style media="(prefers-color-scheme: dark)">\(res("hl-dark.css"))</style>
         <style>\(res("viewer.css"))</style>
         </head><body><div id="root"></div>
         <script id="meta" type="application/json">\(jsonLiteral(meta))</script>
-        <script id="data" type="application/json">\(jsonLiteral(text))</script>
+        <script id="data" type="application/json">\(jsonLiteral(payload))</script>
 
         """
-        if kind == .notebook || kind == .markdown { html += script("marked.min.js") + script("katex.min.js") }
-        if kind != .table && kind != .binary {
-            html += script("highlight.min.js")
-            let extras = extraLanguages(in: resources)
-            for l in (kind == .text ? extras.filter { $0 == lang } : extras) { html += script("hl-\(l).min.js") }
-        }
-        html += script("viewer.js")
-        html += "</body></html>\n"
+        for s in scripts { html += "<script>\(res(s))</script>\n" }
+        html += "<script>\(res("viewer.js"))</script>\n</body></html>\n"
         return html
     }
 
