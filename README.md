@@ -40,24 +40,6 @@ Requires macOS 12 Monterey or later (Apple silicon or Intel). It's a modern Quic
 
 ## Install
 
-### Option A: download the app
-
-1. Download `NotebookDynareQuickLook.zip` from the [latest release](../../releases/latest), unzip it, and move
-   **Notebook & Dynare Quick Look.app** to `/Applications`.
-2. The app isn't notarized by Apple, so clear the download quarantine flag and register the extension in Terminal:
-   ```sh
-   APP="/Applications/Notebook & Dynare Quick Look.app"
-   xattr -dr com.apple.quarantine "$APP"
-   /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f -R "$APP"
-   pluginkit -a "$APP/Contents/PlugIns/NotebookModPreview.appex"
-   pluginkit -e use -i io.github.thanhqtran.NotebookModQuickLook.Preview
-   qlmanage -r
-   pkill -KILL -f QuickLookUIService.xpc   # restarts Finder's Quick Look service (macOS relaunches it)
-   ```
-3. Select a notebook, `.mod`, `.py`, `.R`, `.m` or `.tex` file in Finder and press <kbd>Space</kbd>.
-
-### Option B: build from source
-
 You need Xcode or just the Command Line Tools (`xcode-select --install`). The build calls `swiftc` directly, so there's no Xcode project.
 
 ```sh
