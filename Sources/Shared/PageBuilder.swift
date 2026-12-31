@@ -26,7 +26,7 @@ enum PageBuilder {
         let lang: String = {
             switch ext {
             case "mod", "dyn", "inc": return "dynare"
-            case "m": return "matlab"
+            case "m": return looksLikeObjectiveC(text) ? "objectivec" : "matlab"
             default: return "plaintext"
             }
         }()
@@ -60,6 +60,12 @@ enum PageBuilder {
         html += script("viewer.js")
         html += "</body></html>\n"
         return html
+    }
+
+    /// `.m` is shared by MATLAB and Objective-C; Objective-C files almost always use these directives.
+    static func looksLikeObjectiveC(_ text: String) -> Bool {
+        text.range(of: #"(?m)^\s*(#import|#include|@interface|@implementation|@protocol|@property)\b"#,
+                   options: .regularExpression) != nil
     }
 
     /// Text containing NUL bytes in its first 8 KB is treated as binary

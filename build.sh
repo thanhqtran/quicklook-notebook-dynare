@@ -76,6 +76,8 @@ if [ "${1:-}" = "install" ]; then
   done
   pluginkit -m -i io.github.thanhqtran.NotebookModQuickLook.Preview
   qlmanage -r >/dev/null 2>&1; qlmanage -r cache >/dev/null 2>&1
-  killall -q QuickLookUIService 2>/dev/null || true
+  # Restart the Quick Look UI service so it drops cached extensions. It ignores SIGTERM, and killall
+  # cannot match it (process names are truncated to 16 chars). launchd restarts it on demand.
+  pkill -KILL -f QuickLookUIService.xpc 2>/dev/null || true
   echo "Installed. Select a .ipynb or .mod file in Finder and press Space."
 fi

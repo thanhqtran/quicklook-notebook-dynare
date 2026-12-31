@@ -1,6 +1,6 @@
 # Notebook & Dynare Quick Look
 
-Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered notebooks (not raw JSON) and **Dynare `.mod` model files** as highlighted text.
+Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered notebooks (not raw JSON), and **Dynare `.mod`** and **MATLAB `.m`** files as highlighted text.
 
 | Jupyter notebook | Dynare model |
 |---|---|
@@ -10,6 +10,8 @@ Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered no
   code cells are syntax highlighted with `In [n]:` prompts, and outputs are shown: text, errors, PNG/JPEG/SVG plots, HTML tables (e.g. pandas) and LaTeX.
 - **`.mod`**: plain text with line numbers and light Dynare syntax highlighting. Latin-1 files open fine,
   and binary `.mod` files (Fortran modules, tracker music) get a short notice instead of garbage.
+- **`.m`**: MATLAB highlighting with line numbers. macOS treats every `.m` file as Objective-C source, so files that look like
+  Objective-C (`#import`, `@interface`, …) are highlighted as Objective-C instead.
 - Follows light/dark mode. Everything is bundled, so it works offline. The preview makes no network requests,
   and scripts in notebook HTML are stripped.
 
@@ -29,8 +31,9 @@ Requires macOS 12 Monterey or later (Apple silicon or Intel). It's a modern Quic
    pluginkit -a "$APP/Contents/PlugIns/NotebookModPreview.appex"
    pluginkit -e use -i io.github.thanhqtran.NotebookModQuickLook.Preview
    qlmanage -r
+   pkill -KILL -f QuickLookUIService.xpc   # restarts Finder's Quick Look service (macOS relaunches it)
    ```
-3. Select a `.ipynb` or `.mod` file in Finder and press <kbd>Space</kbd>.
+3. Select a `.ipynb`, `.mod` or `.m` file in Finder and press <kbd>Space</kbd>.
 
 ### Option B: build from source
 
@@ -59,8 +62,18 @@ pluginkit -e ignore -i com.findergg.iPreview.Preview
 
 Legacy `.qlgenerator` plugins (e.g. *Jupyter Notebook Viewer*) don't get in the way, because extensions take priority over them.
 
+**"Not found", a blank preview, or the old viewer right after installing or updating.** Finder's Quick Look service caches extensions
+and can keep pointing at an old copy. Restart it (macOS relaunches it automatically):
+
+```sh
+qlmanage -r && pkill -KILL -f QuickLookUIService.xpc
+```
+
 **Nothing happens at all.** Check the extension is enabled (`pluginkit -m -i io.github.thanhqtran.NotebookModQuickLook.Preview`
 should print a line starting with `+`), then run `qlmanage -r` and relaunch Finder (<kbd>Option</kbd>+right-click its Dock icon → Relaunch).
+
+`.mod` files aren't affected by this: this is the only extension that accepts `org.dynare.mod`. `.m` files can be
+(Syntax Highlight also accepts them).
 
 **`.mod` files aren't recognized.** The app declares the `.mod` extension as *Dynare Model File* (`org.dynare.mod`).
 If another app on your Mac also claims `.mod` (e.g. a music tracker), macOS may prefer that one.

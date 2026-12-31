@@ -260,7 +260,7 @@
     const header = el("header", "bar");
     header.innerHTML =
       '<span class="name">' + esc(meta.name) + "</span>" +
-      '<span class="info">' + (lang === "dynare" ? "Dynare model · " : "") + lines.length + " lines" +
+      '<span class="info">' + ({ dynare: "Dynare model · ", matlab: "MATLAB · ", objectivec: "Objective-C · " }[lang] || "") + lines.length + " lines" +
       (meta.encoding ? " · " + esc(meta.encoding) : "") + "</span>";
     root.appendChild(header);
     const wrap = el("div", "source");
