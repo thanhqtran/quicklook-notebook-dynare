@@ -1,0 +1,298 @@
+/* Renders a Jupyter notebook or a Dynare .mod file from the JSON payload embedded in the page. */
+(function () {
+  "use strict";
+
+  const root = document.getElementById("root");
+  const meta = JSON.parse(document.getElementById("meta").textContent);
+  const raw = JSON.parse(document.getElementById("data").textContent); // a string
+
+  // ---------- helpers ----------
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const joinSrc = (s) => (Array.isArray(s) ? s.join("") : s == null ? "" : String(s));
+  const stripAnsi = (s) => s.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, "").replace(/\x1b\][^\x07]*\x07/g, "");
+  const el = (tag, cls, html) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html != null) e.innerHTML = html;
+    return e;
+  };
+
+  // Remove anything that could run code or load remote content from untrusted HTML.
+  function sanitize(html) {
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    t.content.querySelectorAll("script,iframe,object,embed,link,meta,base,form").forEach((n) => n.remove());
+    t.content.querySelectorAll("*").forEach((n) => {
+      for (const a of Array.from(n.attributes)) {
+        const name = a.name.toLowerCase();
+        const v = a.value.trim().toLowerCase();
+        if (name.startsWith("on")) n.removeAttribute(a.name);
+        else if ((name === "href" || name === "src" || name === "xlink:href") && v.startsWith("javascript:"))
+          n.removeAttribute(a.name);
+      }
+    });
+    return t.innerHTML;
+  }
+
+  // ---------- Dynare language for highlight.js ----------
+  if (window.hljs) {
+    hljs.registerLanguage("dynare", function (hljs) {
+      const BLOCKS =
+        "model initval endval histval shocks mshocks steady_state_model estimated_params " +
+        "estimated_params_init estimated_params_bounds observation_trends optim_weights " +
+        "homotopy_setup conditional_forecast_paths svar_identification moment_calibration " +
+        "irf_calibration ramsey_constraints planner_objective verbatim end";
+      const DECLS =
+        "var varexo varexo_det parameters predetermined_variables trend_var log_trend_var " +
+        "change_type model_local_variable";
+      const COMMANDS =
+        "steady check stoch_simul simul perfect_foresight_setup perfect_foresight_solver " +
+        "estimation varobs resid model_diagnostics identification dynare_sensitivity " +
+        "shock_decomposition realtime_shock_decomposition forecast calib_smoother " +
+        "osr osr_params ramsey_model ramsey_policy discretionary_policy evaluate_planner_objective " +
+        "write_latex_dynamic_model write_latex_static_model write_latex_original_model " +
+        "write_latex_parameter_table write_latex_definitions model_info save_params_and_steady_state " +
+        "load_params_and_steady_state set_dynare_seed options_ dsample extended_path " +
+        "conditional_forecast plot_conditional_forecast bvar_density bvar_forecast sbvar ms_estimation " +
+        "markov_switching occbin_setup occbin_solver smoother2histval histval_file initval_file " +
+        "var_model pac_model trend_component_model method_of_moments";
+      const FUNCS = "exp log ln log10 sqrt abs sign sin cos tan asin acos atan normcdf normpdf erf min max steady_state expectation diff adl";
+      return {
+        name: "Dynare",
+        aliases: ["mod"],
+        keywords: { keyword: BLOCKS + " " + DECLS, built_in: COMMANDS + " " + FUNCS, literal: "inf nan" },
+        contains: [
+          { className: "meta", begin: /^\s*@#/, end: /$/ },
+          hljs.COMMENT("//", "$"),
+          hljs.COMMENT("%", "$"),
+          hljs.C_BLOCK_COMMENT_MODE,
+          hljs.QUOTE_STRING_MODE,
+          hljs.APOS_STRING_MODE,
+          { className: "number", begin: /\b\d+(\.\d*)?([eE][-+]?\d+)?\b|\B\.\d+([eE][-+]?\d+)?\b/ },
+          { className: "params", begin: /\(\s*-?\d+\s*\)/ }, // leads/lags like x(-1), x(+1)
+          { className: "attr", begin: /\b[a-z_]+(?=\s*=)/, relevance: 0 },
+        ],
+      };
+    });
+  }
+
+  function highlight(code, lang) {
+    if (window.hljs && lang && hljs.getLanguage(lang)) {
+      try {
+        return hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
+      } catch (e) {}
+    }
+    return esc(code);
+  }
+
+  // ---------- markdown + math ----------
+  const katexMacros = {};
+  function tex(src, display) {
+    if (!window.katex) return esc(src);
+    try {
+      return katex.renderToString(src, { displayMode: display, throwOnError: false, macros: katexMacros, globalGroup: true, trust: false, strict: "ignore" });
+    } catch (e) {
+      return '<code class="tex-error">' + esc(src) + "</code>";
+    }
+  }
+
+  // Protect math from the markdown parser (so _ and * inside $...$ survive), then restore it.
+  const MATH_RE = new RegExp(
+    [
+      "(```[\\s\\S]*?```|~~~[\\s\\S]*?~~~|`[^`\\n]+`)", // 1: code (left alone)
+      "(\\$\\$[\\s\\S]+?\\$\\$)", // 2: $$display$$
+      "(\\\\\\[[\\s\\S]+?\\\\\\])", // 3: \[display\]
+      "(\\\\begin\\{([a-zA-Z]+\\*?)\\}[\\s\\S]+?\\\\end\\{\\5\\})", // 4,5: \begin{env}..\end{env}
+      "(\\\\\\([\\s\\S]+?\\\\\\))", // 6: \(inline\)
+      "((?<![\\\\$])\\$(?![\\s$])(?:\\\\.|[^$\\n\\\\])+?(?<!\\s)\\$(?!\\d))", // 7: $inline$
+    ].join("|"),
+    "g"
+  );
+
+  function renderMarkdown(src, attachments) {
+    const maths = [];
+    const protectedSrc = src.replace(MATH_RE, (m, code, dd, br, env, envName, par, dol) => {
+      if (code) return m;
+      let html;
+      if (dd) html = tex(dd.slice(2, -2), true);
+      else if (br) html = tex(br.slice(2, -2), true);
+      else if (env) html = tex(env, true);
+      else if (par) html = tex(par.slice(2, -2), false);
+      else html = tex(dol.slice(1, -1), false);
+      maths.push(html);
+      return "@@MATH" + (maths.length - 1) + "@@";
+    });
+    let html = window.marked ? marked.parse(protectedSrc, { gfm: true, breaks: false }) : "<pre>" + esc(protectedSrc) + "</pre>";
+    html = sanitize(html);
+    html = html.replace(/@@MATH(\d+)@@/g, (_, i) => maths[+i]);
+    if (attachments) {
+      html = html.replace(/(src=")attachment:([^"]+)"/g, (m, pre, name) => {
+        const a = attachments[decodeURIComponent(name)];
+        if (!a) return m;
+        const mime = Object.keys(a)[0];
+        return pre + "data:" + mime + ";base64," + joinSrc(a[mime]).replace(/\s/g, "") + '"';
+      });
+    }
+    return html;
+  }
+
+  function highlightCodeBlocks(container, defaultLang) {
+    container.querySelectorAll("pre code").forEach((c) => {
+      const m = /language-([\w+-]+)/.exec(c.className);
+      const lang = m ? m[1] : null;
+      if (lang && window.hljs && hljs.getLanguage(lang)) c.innerHTML = highlight(c.textContent, lang);
+      c.classList.add("hljs");
+    });
+  }
+
+  // ---------- notebook ----------
+  function prompt(label, n) {
+    return el("div", "prompt", n == null || n === "" ? "" : label + "[" + esc(n) + "]:");
+  }
+
+  function renderOutput(o, lang) {
+    const t = o.output_type;
+    if (t === "stream") {
+      const text = stripAnsi(joinSrc(o.text));
+      return el("pre", "stream" + (o.name === "stderr" ? " stderr" : ""), esc(text));
+    }
+    if (t === "error" || t === "pyerr") {
+      const tb = (o.traceback || []).map((l) => stripAnsi(String(l))).join("\n");
+      return el("pre", "error", esc(tb || (o.ename + ": " + o.evalue)));
+    }
+    // execute_result / display_data (v4) and pyout / display_data (v3)
+    let data = o.data;
+    if (!data) {
+      data = {};
+      const v3 = { png: "image/png", jpeg: "image/jpeg", svg: "image/svg+xml", html: "text/html", latex: "text/latex", text: "text/plain", markdown: "text/markdown", json: "application/json" };
+      for (const k in v3) if (o[k] != null) data[v3[k]] = o[k];
+    }
+    const has = (k) => data[k] != null;
+    if (has("image/png") || has("image/jpeg") || has("image/gif")) {
+      const mime = has("image/png") ? "image/png" : has("image/jpeg") ? "image/jpeg" : "image/gif";
+      const img = document.createElement("img");
+      img.src = "data:" + mime + ";base64," + joinSrc(data[mime]).replace(/\s/g, "");
+      const md = (o.metadata && o.metadata[mime]) || {};
+      if (md.width) img.style.width = md.width + "px";
+      const d = el("div", "image");
+      d.appendChild(img);
+      return d;
+    }
+    if (has("image/svg+xml")) {
+      const img = document.createElement("img");
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(joinSrc(data["image/svg+xml"]));
+      const d = el("div", "image");
+      d.appendChild(img);
+      return d;
+    }
+    if (has("text/html")) return el("div", "html-output", sanitize(joinSrc(data["text/html"])));
+    if (has("text/markdown")) return el("div", "markdown", renderMarkdown(joinSrc(data["text/markdown"])));
+    if (has("text/latex")) return el("div", "latex", renderMarkdown(joinSrc(data["text/latex"])));
+    if (has("application/json")) return el("pre", "stream", esc(JSON.stringify(data["application/json"], null, 2)));
+    if (has("text/plain")) return el("pre", "stream", esc(stripAnsi(joinSrc(data["text/plain"]))));
+    const kinds = Object.keys(data);
+    return kinds.length ? el("div", "unsupported", "[output: " + esc(kinds.join(", ")) + "]") : null;
+  }
+
+  function renderNotebook(nb) {
+    let cells = nb.cells;
+    if (!cells && nb.worksheets) cells = (nb.worksheets[0] || {}).cells || []; // nbformat 3
+    cells = cells || [];
+    const md = nb.metadata || {};
+    const lang = ((md.language_info && md.language_info.name) || (md.kernelspec && md.kernelspec.language) || "python").toLowerCase();
+    const kernel = (md.kernelspec && md.kernelspec.display_name) || lang;
+
+    const counts = { code: 0, markdown: 0 };
+    cells.forEach((c) => (counts[c.cell_type] = (counts[c.cell_type] || 0) + 1));
+    const header = el("header", "bar");
+    header.innerHTML =
+      '<span class="name">' + esc(meta.name) + "</span>" +
+      '<span class="info">' + esc(kernel) + " · " + counts.markdown + " markdown · " + counts.code + " code cells</span>";
+    root.appendChild(header);
+
+    const main = el("main", "notebook");
+    for (const c of cells) {
+      const type = c.cell_type;
+      const src = joinSrc(c.source != null ? c.source : c.input);
+      const row = el("section", "cell " + type);
+      if (type === "markdown") {
+        row.appendChild(el("div", "prompt"));
+        const body = el("div", "body markdown", renderMarkdown(src, c.attachments));
+        highlightCodeBlocks(body, lang);
+        row.appendChild(body);
+      } else if (type === "heading") {
+        row.appendChild(el("div", "prompt"));
+        const lvl = Math.min(Math.max(c.level || 1, 1), 6);
+        row.appendChild(el("div", "body markdown", renderMarkdown("#".repeat(lvl) + " " + src)));
+      } else if (type === "code") {
+        const n = c.execution_count != null ? c.execution_count : c.prompt_number;
+        const input = el("div", "input");
+        input.appendChild(prompt("In ", n == null ? " " : n));
+        const pre = el("pre", "code");
+        const code = el("code", "hljs", highlight(src, lang));
+        pre.appendChild(code);
+        input.appendChild(pre);
+        row.appendChild(input);
+        for (const o of c.outputs || []) {
+          const out = renderOutput(o, lang);
+          if (!out) continue;
+          const orow = el("div", "output");
+          orow.appendChild(o.output_type === "execute_result" || o.output_type === "pyout" ? prompt("Out", n) : el("div", "prompt"));
+          orow.appendChild(out);
+          row.appendChild(orow);
+        }
+      } else {
+        // raw cell
+        row.appendChild(el("div", "prompt"));
+        row.appendChild(el("pre", "body raw", esc(src)));
+      }
+      main.appendChild(row);
+    }
+    if (!cells.length) main.appendChild(el("p", "empty", "This notebook has no cells."));
+    root.appendChild(main);
+  }
+
+  // ---------- .mod / plain text ----------
+  function renderText(text, lang) {
+    const lines = text.replace(/\r\n?/g, "\n").split("\n");
+    if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+    const header = el("header", "bar");
+    header.innerHTML =
+      '<span class="name">' + esc(meta.name) + "</span>" +
+      '<span class="info">' + (lang === "dynare" ? "Dynare model · " : "") + lines.length + " lines" +
+      (meta.encoding ? " · " + esc(meta.encoding) : "") + "</span>";
+    root.appendChild(header);
+    const wrap = el("div", "source");
+    const gutter = el("pre", "gutter", lines.map((_, i) => i + 1).join("\n"));
+    const pre = el("pre", "code");
+    pre.appendChild(el("code", "hljs", highlight(lines.join("\n"), lang)));
+    wrap.appendChild(gutter);
+    wrap.appendChild(pre);
+    root.appendChild(wrap);
+  }
+
+  function renderMessage(title, detail) {
+    root.appendChild(el("div", "message", "<h2>" + esc(title) + "</h2><p>" + esc(detail) + "</p>"));
+  }
+
+  try {
+    if (meta.kind === "notebook") {
+      let nb;
+      try {
+        nb = JSON.parse(raw);
+      } catch (e) {
+        renderMessage("Could not parse notebook JSON", String(e.message || e));
+        renderText(raw, "json");
+        return;
+      }
+      renderNotebook(nb);
+    } else if (meta.kind === "binary") {
+      renderMessage(meta.name + " is not a text file", "This .mod file contains binary data (it may be a compiled Fortran module or a tracker music file, not a Dynare model).");
+    } else {
+      renderText(raw, meta.lang || "dynare");
+    }
+  } catch (e) {
+    renderMessage("Preview failed", String((e && e.stack) || e));
+  }
+})();
