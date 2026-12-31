@@ -83,3 +83,19 @@ pre.raw { margin: 0; padding: 6px 10px; border-left: 3px solid var(--border); }
 .message { max-width: 640px; margin: 40px auto; padding: 0 20px; }
 .message h2 { margin-bottom: 4px; }
 .message p { color: var(--muted); white-space: pre-wrap; }
+
+/* ---------- markdown documents ---------- */
+main.document { max-width: 900px; margin: 0 auto; padding: 16px 24px 48px; }
+main.document .markdown { padding: 0; }
+pre.front-matter { background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
+pre.front-matter code.hljs { background: transparent; padding: 0; }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow: auto; max-height: calc(100vh - 37px); }
+table.csv { border-collapse: collapse; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+table.csv th, table.csv td { border: 1px solid var(--border); padding: 3px 8px; white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+table.csv thead th { position: sticky; top: 0; z-index: 1; background: var(--bar-bg); text-align: left; }
+table.csv td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.csv .rownum { color: var(--muted); text-align: right; background: var(--code-bg); user-select: none; }
+table.csv tbody tr:nth-child(even) td:not(.rownum) { background: color-mix(in srgb, var(--code-bg) 60%, transparent); }
+.notice { margin: 8px 16px; padding: 6px 10px; border-radius: 4px; background: var(--stderr-bg); color: var(--fg); font-size: 12px; }

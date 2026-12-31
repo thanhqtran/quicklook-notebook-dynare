@@ -15,7 +15,7 @@ BUILD=build
 APP="$BUILD/$APP_NAME.app"
 APPEX="$APP/Contents/PlugIns/NotebookModPreview.appex"
 
-rm -rf "$BUILD"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APPEX/Contents/MacOS" "$APPEX/Contents/Resources"
+rm -rf "$BUILD"; mkdir -p "$BUILD"; touch "$BUILD/.metadata_never_index"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APPEX/Contents/MacOS" "$APPEX/Contents/Resources"
 
 compile() { # out, extra flags..., sources...
   local out=$1; shift
@@ -56,9 +56,19 @@ codesign --force --sign - --timestamp=none --options runtime \
   --entitlements Support/HostApp.entitlements "$APP"
 codesign --verify --strict --verbose=1 "$APP"
 
+# The build copy carries the same extension ID as the installed app. If Launch Services/pluginkit
+# notice it, replacing or deleting it later makes pluginkit drop the extension entirely, so we
+# unregister it and remove it once it has been zipped or installed.
+forget_build_copy() {
+  pluginkit -r "$APPEX" 2>/dev/null || true
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP" 2>/dev/null || true
+  rm -rf "$APP"
+}
+
 if [ "${1:-}" = "dist" ]; then
   (cd "$BUILD" && ditto -c -k --keepParent "$APP_NAME.app" NotebookDynareQuickLook.zip)
   echo "• $BUILD/NotebookDynareQuickLook.zip"
+  forget_build_copy
 fi
 
 if [ "${1:-}" = "install" ]; then
@@ -66,6 +76,7 @@ if [ "${1:-}" = "install" ]; then
   echo "• installing to $DEST"
   pluginkit -r "$DEST/Contents/PlugIns/NotebookModPreview.appex" 2>/dev/null || true
   rm -rf "$DEST"; ditto "$APP" "$DEST"
+  forget_build_copy
   LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
   "$LSREG" -f -R "$DEST"
   # pkd sometimes drops a freshly replaced extension; register until it sticks.

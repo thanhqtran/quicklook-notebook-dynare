@@ -253,23 +253,120 @@
     root.appendChild(main);
   }
 
-  // ---------- .mod / plain text ----------
+  // ---------- source / plain text ----------
+  const LANG_LABELS = {
+    dynare: "Dynare model", matlab: "MATLAB", objectivec: "Objective-C", python: "Python", r: "R", julia: "Julia",
+    stata: "Stata", latex: "LaTeX", fortran: "Fortran", bash: "Shell", c: "C", cpp: "C++", swift: "Swift", go: "Go",
+    rust: "Rust", java: "Java", kotlin: "Kotlin", javascript: "JavaScript", typescript: "TypeScript", ruby: "Ruby",
+    perl: "Perl", lua: "Lua", php: "PHP", csharp: "C#", sql: "SQL", json: "JSON", yaml: "YAML", ini: "Config",
+    xml: "XML", css: "CSS", scss: "SCSS", less: "Less", diff: "Diff", makefile: "Makefile", markdown: "Markdown",
+  };
+  const HIGHLIGHT_LIMIT = 1500000; // characters; bigger files are shown without colors to stay fast
+
+  function header(info) {
+    const h = el("header", "bar");
+    h.innerHTML = '<span class="name">' + esc(meta.name) + '</span><span class="info">' + esc(info.filter(Boolean).join(" · ")) + "</span>";
+    root.appendChild(h);
+  }
+  function truncationNotice() {
+    if (meta.truncated)
+      root.appendChild(el("div", "notice", "Only the first " + meta.maxMB + " MB of this file are shown."));
+  }
+
   function renderText(text, lang) {
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
     if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
-    const header = el("header", "bar");
-    header.innerHTML =
-      '<span class="name">' + esc(meta.name) + "</span>" +
-      '<span class="info">' + ({ dynare: "Dynare model · ", matlab: "MATLAB · ", objectivec: "Objective-C · " }[lang] || "") + lines.length + " lines" +
-      (meta.encoding ? " · " + esc(meta.encoding) : "") + "</span>";
-    root.appendChild(header);
+    const big = text.length > HIGHLIGHT_LIMIT;
+    header([LANG_LABELS[lang], lines.length.toLocaleString() + " lines", meta.encoding, big ? "not highlighted (large file)" : ""]);
+    truncationNotice();
     const wrap = el("div", "source");
     const gutter = el("pre", "gutter", lines.map((_, i) => i + 1).join("\n"));
     const pre = el("pre", "code");
-    pre.appendChild(el("code", "hljs", highlight(lines.join("\n"), lang)));
+    const body = lines.join("\n");
+    pre.appendChild(el("code", "hljs", big ? esc(body) : highlight(body, lang)));
     wrap.appendChild(gutter);
     wrap.appendChild(pre);
     root.appendChild(wrap);
+  }
+
+  // ---------- Markdown / R Markdown / Quarto documents ----------
+  function renderMarkdownDoc(text) {
+    let src = text.replace(/\r\n?/g, "\n");
+    let front = null;
+    const fm = /^---\n([\s\S]*?)\n(---|\.\.\.)\n/.exec(src); // YAML front matter
+    if (fm) { front = fm[1]; src = src.slice(fm[0].length); }
+    // R Markdown / Quarto chunks: ```{r label, echo=FALSE} → ```r
+    src = src.replace(/^(\s*)```\s*\{\s*([A-Za-z0-9_+-]+)[^}\n]*\}/gm, "$1```$2");
+    const kind = { rmd: "R Markdown", qmd: "Quarto" }[meta.ext] || "Markdown";
+    header([kind, meta.encoding]);
+    truncationNotice();
+    const main = el("main", "document");
+    if (front) {
+      const pre = el("pre", "front-matter");
+      pre.appendChild(el("code", "hljs", highlight(front, "yaml")));
+      main.appendChild(pre);
+    }
+    const body = el("div", "markdown", renderMarkdown(src));
+    highlightCodeBlocks(body);
+    main.appendChild(body);
+    root.appendChild(main);
+  }
+
+  // ---------- CSV / TSV ----------
+  const MAX_ROWS = 2000;
+  function parseDelimited(text, delim) {
+    const rows = [];
+    let row = [], field = "", i = 0, quoted = false;
+    const n = text.length;
+    while (i < n && rows.length <= MAX_ROWS) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+          quoted = false; i++; continue;
+        }
+        field += c; i++; continue;
+      }
+      if (c === '"' && field === "") { quoted = true; i++; continue; }
+      if (c === delim) { row.push(field); field = ""; i++; continue; }
+      if (c === "\n" || c === "\r") {
+        row.push(field); rows.push(row); row = []; field = "";
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        i++; continue;
+      }
+      field += c; i++;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    const more = i < n;
+    return { rows, more };
+  }
+
+  function renderTable(text) {
+    let delim = meta.delimiter;
+    const firstLine = text.slice(0, text.indexOf("\n") >>> 0);
+    if (delim === "," && (firstLine.split(";").length > firstLine.split(",").length)) delim = ";"; // European CSV
+    const { rows, more } = parseDelimited(text, delim);
+    const totalLines = (text.match(/\n/g) || []).length + (text.endsWith("\n") ? 0 : 1);
+    const cols = rows.reduce((m, r) => Math.max(m, r.length), 0);
+    header(["Table", Math.max(totalLines - 1, 0).toLocaleString() + " rows", cols + " columns", meta.encoding]);
+    truncationNotice();
+    const shown = rows.slice(0, MAX_ROWS + 1);
+    const parts = ['<table class="csv"><thead><tr><th class="rownum"></th>'];
+    for (const h of shown[0] || []) parts.push("<th>" + esc(h) + "</th>");
+    parts.push("</tr></thead><tbody>");
+    for (let r = 1; r < shown.length; r++) {
+      parts.push('<tr><td class="rownum">' + r + "</td>");
+      for (let c = 0; c < cols; c++) {
+        const v = shown[r][c] == null ? "" : shown[r][c];
+        parts.push(/^\s*[-+]?(\d[\d,]*\.?\d*|\.\d+)([eE][-+]?\d+)?%?\s*$/.test(v) ? '<td class="num">' : "<td>", esc(v), "</td>");
+      }
+      parts.push("</tr>");
+    }
+    parts.push("</tbody></table>");
+    const wrap = el("div", "table-wrap", parts.join(""));
+    root.appendChild(wrap);
+    if (more || rows.length > MAX_ROWS)
+      root.appendChild(el("div", "notice", "Showing the first " + MAX_ROWS.toLocaleString() + " rows."));
   }
 
   function renderMessage(title, detail) {
@@ -287,10 +384,17 @@
         return;
       }
       renderNotebook(nb);
+    } else if (meta.kind === "markdown") {
+      renderMarkdownDoc(raw);
+    } else if (meta.kind === "table") {
+      renderTable(raw);
     } else if (meta.kind === "binary") {
-      renderMessage(meta.name + " is not a text file", "This .mod file contains binary data (it may be a compiled Fortran module or a tracker music file, not a Dynare model).");
+      renderMessage(meta.name + " is not a text file",
+        meta.ext === "mod"
+          ? "This .mod file contains binary data (it may be a compiled Fortran module or a tracker music file, not a Dynare model)."
+          : "This file contains binary data, so there is no text to show.");
     } else {
-      renderText(raw, meta.lang || "dynare");
+      renderText(raw, meta.lang || "plaintext");
     }
   } catch (e) {
     renderMessage("Preview failed", String((e && e.stack) || e));

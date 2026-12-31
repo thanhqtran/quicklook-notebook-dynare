@@ -1,6 +1,6 @@
 # Notebook & Dynare Quick Look
 
-Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered notebooks (not raw JSON), and **Dynare `.mod`** and **MATLAB `.m`** files as highlighted text.
+Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered notebooks (not raw JSON), **Dynare `.mod`** files, and code and text files used in research (**Python, R, MATLAB, Julia, Stata, LaTeX**, shell, Fortran, C/C++, JSON, YAML…) with syntax highlighting.
 
 | Jupyter notebook | Dynare model |
 |---|---|
@@ -12,6 +12,11 @@ Press <kbd>Space</kbd> in Finder to preview **Jupyter notebooks** as rendered no
   and binary `.mod` files (Fortran modules, tracker music) get a short notice instead of garbage.
 - **`.m`**: MATLAB highlighting with line numbers. macOS treats every `.m` file as Objective-C source, so files that look like
   Objective-C (`#import`, `@interface`, …) are highlighted as Objective-C instead.
+- **Code and text files**: syntax highlighting with line numbers for `.py`, `.R`, `.jl`, `.do`/`.ado`, `.tex`/`.bib`/`.sty`, `.sh`,
+  `.f90`, `.c`/`.cpp`, `.json`, `.yaml`, `.toml`, `.sql` and more. Other plain-text files are shown as plain text.
+- **Markdown / R Markdown / Quarto** (`.md`, `.Rmd`, `.qmd`) are rendered with math, and **CSV/TSV** files are shown as tables.
+  These are used only if no other viewer on your Mac handles them (e.g. QLMarkdown, or macOS's own CSV preview).
+- Files over 4 MB are cut off, and very large files aren't highlighted, so Quick Look stays fast.
 - Follows light/dark mode. Everything is bundled, so it works offline. The preview makes no network requests,
   and scripts in notebook HTML are stripped.
 
@@ -33,7 +38,7 @@ Requires macOS 12 Monterey or later (Apple silicon or Intel). It's a modern Quic
    qlmanage -r
    pkill -KILL -f QuickLookUIService.xpc   # restarts Finder's Quick Look service (macOS relaunches it)
    ```
-3. Select a `.ipynb`, `.mod` or `.m` file in Finder and press <kbd>Space</kbd>.
+3. Select a notebook, `.mod`, `.py`, `.R`, `.m` or `.tex` file in Finder and press <kbd>Space</kbd>.
 
 ### Option B: build from source
 
@@ -48,7 +53,7 @@ cd quicklook-notebook-dynare
 
 ## Troubleshooting
 
-**Notebooks (or `.m` files) show raw JSON or another viewer.** When several Quick Look extensions accept the same file type, macOS picks one,
+**Notebooks or code files show raw JSON, a white page, or another viewer.** When several Quick Look extensions accept the same file type, macOS picks one,
 and you can't set a priority. Extensions that accept notebooks, JSON or "any file" can win over this one,
 for example **Syntax Highlight** (sbarex) and **iPreview**. Turn those off under
 System Settings → Privacy & Security → Extensions → Quick Look, or in Terminal:
@@ -60,7 +65,7 @@ pluginkit -e ignore -i com.findergg.iPreview.Preview
 # undo with:  pluginkit -e use -i <same id>
 ```
 
-`.m` files can be caught the same way (Syntax Highlight also accepts them). `.mod` files can't: this is the only extension that accepts `org.dynare.mod`.
+Code files can be caught the same way (Syntax Highlight also accepts them). `.mod` files can't: this is the only extension that accepts `org.dynare.mod`.
 Legacy `.qlgenerator` plugins (e.g. *Jupyter Notebook Viewer*) don't get in the way, because extensions take priority over them.
 
 **"Not found", a blank preview, or the old viewer right after installing or updating.** Finder's Quick Look service caches extensions
@@ -69,6 +74,10 @@ and can keep pointing at an old copy. Restart it (macOS relaunches it automatica
 ```sh
 qlmanage -r && pkill -KILL -f QuickLookUIService.xpc
 ```
+
+**Previews worked, then stopped.** Make sure only one copy of the app exists on your Mac (e.g. not also in Downloads
+or in a `build/` folder). Two copies with the same ID can make macOS drop the extension. Delete the extra copy and register again
+with the `lsregister`/`pluginkit` commands from *Install → Option A*.
 
 **Nothing happens at all.** Check the extension is enabled (`pluginkit -m -i io.github.thanhqtran.NotebookModQuickLook.Preview`
 should print a line starting with `+`), then run `qlmanage -r` and relaunch Finder (<kbd>Option</kbd>+right-click its Dock icon → Relaunch).
